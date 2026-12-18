@@ -212,7 +212,7 @@ run on 2026-12-17 on the reference machine:
 | V5 settings | byte-identical output for chunk sizes 3 / 1,000 / 1,000,000 and 1 / 4 / 8 threads |
 | V6 tests | 157 passed; ruff, ruff format and mypy (strict) clean |
 | V7 benchmark | SC-002, SC-003, SC-004 pass (see [Benchmark](#benchmark)) |
-| V8 Docker | not checked: Docker engine was not running on the reference machine |
+| V8 Docker | checked on 2026-12-18 (Docker Desktop on Windows): image builds, all 3 output files are byte-identical to `results/`, a missing input gives exit 1. Processing the 1 GB file took **8.7-9.2 s** with the file bind-mounted from a Windows folder (`-v D:\...:/data`), against 2.0 s natively, because every read crosses Docker Desktop's file sharing between Windows and its Linux VM. With the file in a Docker volume it took **1.3-1.4 s**. To avoid the slowdown on Windows or macOS, copy the file into a Docker volume first or run the tool directly with Python |
 
 ## Known limits
 

@@ -176,3 +176,67 @@ yes, fix the 5 medium issues
 ```text
 /speckit-implement
 ```
+
+## 19
+
+```text
+show me the benchmark progress
+```
+
+## 20
+
+```text
+compact all of this context, then export to Prompts.md
+```
+
+---
+
+# Session summary
+
+A condensed record of the session, written by the assistant (prompt 20). The prompts above stay as sent.
+
+## How the work went
+
+1. **Plan review (prompts 1–6).** I reviewed the candidate's 7-part plan, then measured it: one regex pass
+   with 8 threads took 1.50 s / 1.49 GB at 1 GB, 4.21 s / 1.70 GB at 3 GB, and 8.74 s / 1.71 GB at 6 GB.
+   Memory stayed flat and time grew linearly. Two changes came from these prompts. Spend is stored as
+   integer cents. All totals are summed as Int128, because Polars Int64 sums wrap around silently
+   (a test sum came back as −8,446,744,073,709,561,616).
+2. **Spec Kit (prompts 7–17).** specify → clarify → plan → tasks → analyze. The clarify answers:
+   - conversions > clicks is accepted (view-through conversions)
+   - if the error rate goes over `--max-error-rate`, only `rejected_rows.csv` is written and the run exits 1
+   - target: 1 GB in under 5 s
+   - each run replaces all three output files
+
+   The 5 medium findings from analyze were fixed: progress format, how a stray separator byte is
+   classified, a CI test for exit code 130, a slow property test, and report naming.
+3. **Implementation (prompt 18).** All 51 tasks were built and marked done.
+4. **Benchmark review (prompt 19).** The benchmark showed that 16 threads is faster than 8. The README
+   claim that 8 threads was as fast was wrong and was corrected.
+
+## Problems found while building, and the fixes
+
+| Problem | Fix |
+|---|---|
+| Polars 2.x cannot rename columns through `schema` while it reads the header | `has_header=False, skip_rows=1` |
+| Keeping rejected rows in memory made memory grow with the file (10–11 GB for a 3 GB input) | rejected lines are streamed to disk with `sink_csv(lazy=True)` |
+| With a fixed `\x1f` separator, one stray `\x1f` failed the run or let a broken line pass; `scan_lines` fails on one invalid UTF-8 byte | pick a control byte that does not occur in the file, so every line is read whole |
+| Python `re` rejects `(?<name>…)` | `(?P<name>…)`, and `[0-9]` instead of `\d`, so Python and Polars match the same lines |
+| Ctrl+C between file renames could leave a mixed set of outputs | write all three files as temp files and rename them only at the end |
+| ruff and mypy findings (import order, line length, an ambiguous character, Any returned from `round_half_up`) | fixed; ruff, ruff format and mypy (strict) are clean |
+
+## Final state (2026-12-17)
+
+- **Tests:** 157 pass. On the real dataset (26,843,544 rows, 0 rejected) the output equals an independent
+  reference engine.
+- **Real run:** about 2–3 s and 1.4–1.5 GB of memory at the default of 8 threads. Ctrl+C exits with
+  code 130 and leaves no files behind.
+- **Benchmark** (median of 3 runs, Intel Core Ultra 9 185H, 31.5 GB RAM):
+  - 1 GB: 2.73 s / 1.50 GB
+  - 3 GB: 6.78 s / 1.61 GB
+  - 6 GB: 11.73 s / 1.87 GB
+
+  16 threads is about 15–27 % faster but uses 2.2–2.9 GB, so the default stays at 8 to keep memory
+  under 2 GB.
+- **Quickstart checks:** V1–V7 pass. V8 (Docker) was not checked because the Docker engine was not running.
+- **Git:** nothing has been committed yet.
