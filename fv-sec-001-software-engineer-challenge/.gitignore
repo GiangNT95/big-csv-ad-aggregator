@@ -1,2 +1,18 @@
 generator
 ad_data.csv
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Temp outputs written during a run
+*.tmp-*
+
+# OS / editor
+.DS_Store
+Thumbs.db
